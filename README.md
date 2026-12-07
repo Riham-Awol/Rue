@@ -135,15 +135,19 @@ All responses are `{ success: true, data, meta? }` or `{ success: false, error: 
 | GET/PATCH | `/api/profile` · GET `/api/profile/avatar` | |
 | POST | `/api/auth/register` · `forgot-password` · `reset-password` · GET/POST `/api/region` | |
 
-## Deployment
+## Deployment (Vercel + free MySQL)
 
-**Vercel and managed MySQL** (for example PlanetScale, Aiven, Railway, or AWS RDS):
-1. Create the database and copy its connection string into `DATABASE_URL`. Add `?sslaccept=strict` if your host requires it.
-2. Import the repository in Vercel and set the environment variables from `.env.example`. Set `APP_URL` to the production URL.
-3. Set the build command to `npm run vercel-build`. It runs `prisma migrate deploy` before `next build`.
-4. Optionally run `npm run db:seed` once against production to create the demo account.
+`vercel.json` already sets the build command (`npm run vercel-build`, which runs `prisma migrate deploy` and creates the tables automatically on every deploy). It also pins functions to Frankfurt (`fra1`), the closest region to Ethiopia.
 
-The in-memory cache and rate limiter are per instance. For multi-region traffic, move them to Redis (for example Upstash). The interfaces in `cache.js` and `rate-limit.js` are small, so only those files need to change.
+1. **Database:** create a free MySQL service at https://aiven.io (choose a Frankfurt / `europe-central` cloud region). Copy its *Service URI* and change it to the form
+   `mysql://avnadmin:PASSWORD@HOST:PORT/defaultdb?sslaccept=accept_invalid_certs&connection_limit=5`
+   (Aiven signs certificates with its own CA, so the traffic stays encrypted but isn't verified against a public CA. `connection_limit` keeps serverless functions from exhausting connections.)
+2. **Vercel:** go to https://vercel.com/new, import this GitHub repository and add these environment variables:
+   `DATABASE_URL`, `AUTH_SECRET` (`openssl rand -base64 32`), `TMDB_READ_ACCESS_TOKEN`, and optionally `OMDB_API_KEY`, `YOUTUBE_API_KEY`, `WATCHMODE_API_KEY`, `DEFAULT_REGION=ET`, plus the `SMTP_*` settings for reset e-mails. `APP_URL` is optional: the production domain is detected.
+3. Click **Deploy**. Afterwards, check `https://<your-app>.vercel.app/api/health`: it should report `"database":"ok"` and `true` for each configured provider.
+4. *(Optional)* To create the demo account, run `DATABASE_URL="<same url>" npm run db:seed` once from your own machine.
+
+Each later `git push` redeploys automatically. The cache and rate limiter are per serverless instance. For heavy traffic, move them to Redis (for example Upstash): the interfaces in `cache.js` and `rate-limit.js` are small.
 
 ## Legal & attribution
 - This product uses the TMDB API but is not endorsed or certified by TMDB.

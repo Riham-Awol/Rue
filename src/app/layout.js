@@ -10,7 +10,10 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swa
 const bebas = Bebas_Neue({ subsets: ['latin'], weight: '400', variable: '--font-display', display: 'swap' });
 
 export const metadata = {
-  metadataBase: new URL(process.env.APP_URL || 'http://localhost:3000'),
+  metadataBase: new URL(
+    process.env.APP_URL ||
+      (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000'),
+  ),
   title: { default: 'CineVault – Discover Movies & TV, Find Where to Watch', template: '%s · CineVault' },
   description: 'Discover trending movies and TV shows, watch official trailers, build watchlists and find legal streaming options.',
   openGraph: { siteName: 'CineVault', type: 'website' },

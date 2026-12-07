@@ -35,5 +35,8 @@ export const config = {
     },
   },
   defaultRegion: (trim(process.env.DEFAULT_REGION) || 'ET').toUpperCase(),
-  appUrl: trim(process.env.APP_URL) || 'http://localhost:3000',
+  // On Vercel the production domain is detected automatically when APP_URL is unset.
+  appUrl:
+    trim(process.env.APP_URL) ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000'),
 };
