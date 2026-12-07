@@ -1,0 +1,215 @@
+// CineVault database schema (MySQL).
+// External catalog data lives in TMDB / OMDb / Watchmode. We only store the
+// provider IDs plus a minimal display snapshot (title, poster path, year,
+// genre ids) so personal lists render and power recommendations without
+// N extra API calls.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum MediaType {
+  movie
+  tv
+}
+
+enum WatchStatus {
+  PLANNED
+  WATCHING
+  WATCHED
+  DROPPED
+}
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique @db.VarChar(191)
+  passwordHash   String    @map("password_hash") @db.VarChar(100)
+  emailVerified  DateTime? @map("email_verified")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  profile          UserProfile?
+  preferences      UserPreference?
+  watchlists       Watchlist[]
+  watchlistItems   WatchlistItem[]
+  favoriteMovies   FavoriteMovie[]
+  favoriteTvShows  FavoriteTvShow[]
+  watched          WatchedContent[]
+  ratings          UserRating[]
+  searchHistory    SearchHistory[]
+  resetTokens      PasswordResetToken[]
+
+  @@map("users")
+}
+
+model UserProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique @map("user_id")
+  displayName String   @map("display_name") @db.VarChar(60)
+  // Small square avatar stored as a data URL (client-side resized to ≤256px)
+  avatarUrl   String?  @map("avatar_url") @db.MediumText
+  bio         String?  @db.VarChar(280)
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model UserPreference {
+  id                String   @id @default(cuid())
+  userId            String   @unique @map("user_id")
+  // Array of TMDB genre ids, e.g. [28, 878]
+  favoriteGenres    Json     @map("favorite_genres")
+  preferredLanguage String   @default("en") @map("preferred_language") @db.VarChar(8)
+  preferredRegion   String   @default("ET") @map("preferred_region") @db.Char(2)
+  includeAdult      Boolean  @default(false) @map("include_adult")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+model Watchlist {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  name        String   @db.VarChar(60)
+  description String?  @db.VarChar(200)
+  isDefault   Boolean  @default(false) @map("is_default")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items WatchlistItem[]
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("watchlists")
+}
+
+model WatchlistItem {
+  id          String      @id @default(cuid())
+  watchlistId String      @map("watchlist_id")
+  userId      String      @map("user_id")
+  mediaType   MediaType   @map("media_type")
+  tmdbId      Int         @map("tmdb_id")
+  imdbId      String?     @map("imdb_id") @db.VarChar(16)
+  title       String      @db.VarChar(255)
+  posterPath  String?     @map("poster_path") @db.VarChar(100)
+  releaseYear Int?        @map("release_year")
+  genreIds    Json        @map("genre_ids")
+  status      WatchStatus @default(PLANNED)
+  notes       String?     @db.Text
+  addedAt     DateTime    @default(now()) @map("added_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  watchlist Watchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([watchlistId, mediaType, tmdbId])
+  @@index([userId, mediaType, tmdbId])
+  @@map("watchlist_items")
+}
+
+model FavoriteMovie {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  tmdbId      Int      @map("tmdb_id")
+  imdbId      String?  @map("imdb_id") @db.VarChar(16)
+  title       String   @db.VarChar(255)
+  posterPath  String?  @map("poster_path") @db.VarChar(100)
+  releaseYear Int?     @map("release_year")
+  genreIds    Json     @map("genre_ids")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tmdbId])
+  @@map("favorite_movies")
+}
+
+model FavoriteTvShow {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  tmdbId      Int      @map("tmdb_id")
+  title       String   @db.VarChar(255)
+  posterPath  String?  @map("poster_path") @db.VarChar(100)
+  releaseYear Int?     @map("release_year")
+  genreIds    Json     @map("genre_ids")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tmdbId])
+  @@map("favorite_tv_shows")
+}
+
+model WatchedContent {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  mediaType   MediaType @map("media_type")
+  tmdbId      Int       @map("tmdb_id")
+  title       String    @db.VarChar(255)
+  posterPath  String?   @map("poster_path") @db.VarChar(100)
+  releaseYear Int?      @map("release_year")
+  genreIds    Json      @map("genre_ids")
+  watchedAt   DateTime  @default(now()) @map("watched_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mediaType, tmdbId])
+  @@index([userId, watchedAt])
+  @@map("watched_content")
+}
+
+model UserRating {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  mediaType   MediaType @map("media_type")
+  tmdbId      Int       @map("tmdb_id")
+  title       String    @db.VarChar(255)
+  posterPath  String?   @map("poster_path") @db.VarChar(100)
+  genreIds    Json      @map("genre_ids")
+  // 1–10
+  rating      Int       @db.TinyInt
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, mediaType, tmdbId])
+  @@map("user_ratings")
+}
+
+model SearchHistory {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  query     String   @db.VarChar(120)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("search_history")
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  // SHA-256 of the token; the raw token only exists in the e-mailed link
+  tokenHash String    @unique @map("token_hash") @db.Char(64)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_reset_tokens")
+}
