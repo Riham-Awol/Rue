@@ -1,0 +1,16 @@
+export default function manifest() {
+  return {
+    name: 'CineVault – Movies & TV',
+    short_name: 'CineVault',
+    description: 'Discover movies and TV, watch trailers, and find where to watch legally.',
+    start_url: '/',
+    display: 'standalone',
+    background_color: '#09090B',
+    theme_color: '#09090B',
+    icons: [
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  };
+}
