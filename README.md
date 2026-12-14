@@ -1,5 +1,14 @@
+<div align="center">
+
 # CineVault 🎬
 
+**Cinematic movie & TV discovery hub with trailers, watchlists and where-to-watch-legally info for your region.**
+
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=white) ![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat-square&logo=prisma&logoColor=white) ![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white) ![Framer Motion](https://img.shields.io/badge/Framer_Motion-0055FF?style=flat-square&logo=framer&logoColor=white) ![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+
+</div>
+
+---
 A cinematic movie and TV discovery hub. You can browse trending titles, search the catalog, watch official trailers, keep watchlists and favorites, get personalized recommendations, and see **where each title can be watched legally in your region** (Ethiopia by default).
 
 > CineVault does **not** host, stream, scrape or embed copyrighted films. Metadata comes from TMDB/OMDb. Trailers are official YouTube embeds. "Where to Watch" only links out to licensed providers, using data from Watchmode and JustWatch (via TMDB).
