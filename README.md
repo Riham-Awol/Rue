@@ -180,3 +180,11 @@ Each later `git push` redeploys automatically. The cache and rate limiter are pe
 | 10. Testing, performance, deployment | ✅ Unit, API and UI suites, lint, Vercel build script |
 
 **Known limitations / next steps:** e-mail verification at sign-up, OAuth providers (Google), a shared cache and rate limiter (Redis), and localized UI strings for Amharic.
+
+---
+
+## 👩‍💻 Author
+
+**Riham Awol**: Full-Stack Developer
+
+[![GitHub](https://img.shields.io/badge/GitHub-Riham--Awol-181717?style=flat-square&logo=github)](https://github.com/Riham-Awol) [![Portfolio](https://img.shields.io/badge/Portfolio-Visit-E11D48?style=flat-square&logo=googlechrome&logoColor=white)](https://portfolio-psi-five-pybfliaesh.vercel.app)
