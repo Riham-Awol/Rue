@@ -366,9 +366,20 @@ await test('Search, genre filter and paging', async () => {
   const p2 = ok(await anon.req('/api/free-films?page=2')).data;
   assert.ok(p2.length > 0);
 });
+await test('Mislabelled recent uploads are rejected; modern CC indie films kept', async () => {
+  assert.equal(ok(await anon.req('/api/free-films?q=Haider')).data.length, 0, 'recent film with fake CC0 label');
+  assert.equal(ok(await anon.req('/api/free-films?q=Iron%20Garden')).data.length, 0, 'widely released film with CC label');
+  assert.equal((await anon.req('/api/free-films/fake_pd_2014')).status, 404);
+  assert.equal((await anon.req('/api/free-films/commercial_cc')).status, 404);
+  const modern = ok(await anon.req('/api/free-films?era=modern')).data;
+  assert.deepEqual(modern.map((f) => f.id), ['crimson_horizon_12']);
+  const classic = ok(await anon.req('/api/free-films?era=classic')).data;
+  assert.ok(classic.length > 0 && classic.every((f) => f.year <= 1977));
+});
 await test('Invalid filters are rejected', async () => {
   assert.equal((await anon.req('/api/free-films?genre=nope')).status, 400);
   assert.equal((await anon.req('/api/free-films?sort=random')).status, 400);
+  assert.equal((await anon.req('/api/free-films?era=future')).status, 400);
 });
 await test('Film details; unlicensed and malformed ids are 404', async () => {
   const { data } = ok(await anon.req('/api/free-films/free_film_3'));

@@ -86,6 +86,10 @@ export async function discover(mediaType, f = {}) {
     with_original_language: f.language,
     [`${dateField}.gte`]: f.releaseFrom,
     [`${dateField}.lte`]: f.releaseTo,
+    // e.g. 'free|ads' — titles on free / ad-supported services in `watchRegion`
+    with_watch_monetization_types: f.monetization,
+    watch_region: f.monetization || f.providers ? f.watchRegion : undefined,
+    with_watch_providers: f.providers,
   };
   if (f.year) params[isTv ? 'first_air_date_year' : 'primary_release_year'] = f.year;
   return normalizeList(await tmdbGet(`/discover/${mediaType}`, params, TTL.medium), mediaType);

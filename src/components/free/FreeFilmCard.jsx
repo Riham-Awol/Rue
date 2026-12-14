@@ -8,7 +8,7 @@ import { cn, formatRuntime } from '@/lib/utils';
 export function FreeThumb({ src, alt, className, priority = false }) {
   const [failed, setFailed] = useState(false);
   return (
-    <div className={cn('relative overflow-hidden bg-vault-card', className)}>
+    <div className={cn('overflow-hidden bg-vault-card', className || 'relative')}>
       {!failed && src ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}

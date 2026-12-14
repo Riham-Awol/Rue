@@ -8,6 +8,7 @@ import { config } from '@/lib/config';
 import { cache, TTL } from '@/lib/cache';
 import { fetchJson } from '@/lib/http';
 import { notFound } from '@/lib/errors';
+import * as tmdb from '@/lib/services/tmdb.service';
 
 const PROVIDER = 'Internet Archive';
 const PAGE_SIZE = 24;
@@ -37,6 +38,11 @@ export const FREE_GENRES = [
   { slug: 'silent', label: 'Silent Era', q: '("silent film" OR silent)' },
   { slug: 'war', label: 'War', q: '(war)' },
 ];
+
+export const FREE_ERAS = {
+  classic: { label: 'Classics (before 1978)', q: 'year:[1870 TO 1977]' },
+  modern: { label: 'Modern & indie (1978+)', q: 'year:[1978 TO 2100]' },
+};
 
 export const FREE_SORTS = {
   popular: 'downloads desc',
@@ -95,10 +101,10 @@ export function licenseInfo(url) {
   const [, kind, code, version] = m;
   const href = u.replace(/^http:/, 'https:');
   if (kind.toLowerCase() === 'publicdomain' || code.toLowerCase() === 'publicdomain') {
-    if (code.toLowerCase() === 'zero') return { label: 'CC0 · Public domain', short: 'Public domain', url: href };
-    return { label: 'Public domain', short: 'Public domain', url: href };
+    if (code.toLowerCase() === 'zero') return { label: 'CC0 · Public domain', short: 'Public domain', url: href, kind: 'pd' };
+    return { label: 'Public domain', short: 'Public domain', url: href, kind: 'pd' };
   }
-  return { label: `CC ${code.toUpperCase()}${version ? ` ${version}` : ''}`, short: `CC ${code.toUpperCase()}`, url: href };
+  return { label: `CC ${code.toUpperCase()}${version ? ` ${version}` : ''}`, short: `CC ${code.toUpperCase()}`, url: href, kind: 'cc' };
 }
 
 // Archive uploaders tag items with housekeeping words that aren't genres.
@@ -111,7 +117,13 @@ const asList = (v) =>
     .filter((s) => s && s.length < 40);
 
 function cleanTitle(t) {
-  return toPlainText(first(t) || '', 200).replace(/\s+/g, ' ') || 'Untitled';
+  return (
+    toPlainText(first(t) || '', 200)
+      .replace(/\s+/g, ' ')
+      // "Rockstar ( 2011)" / "Film [full film]" → "Rockstar" / "Film"
+      .replace(/\s*[([]\s*(\d{4}|full (film|movie)|hd|720p|1080p)\s*[)\]]\s*/gi, ' ')
+      .trim() || 'Untitled'
+  );
 }
 
 export function normalizeArchiveDoc(doc) {
@@ -142,6 +154,74 @@ export function normalizeArchiveDoc(doc) {
   };
 }
 
+// ---------- vetting ----------
+//
+// Archive licence fields are entered by uploaders and are sometimes wrong:
+// recent studio films get uploaded with a fake "public domain" / CC0 label.
+// So a licence alone is not trusted:
+//  • before 1978: public-domain / CC claims are accepted (classic era);
+//  • 1978 and later: "public domain" / CC0 claims are rejected (films that
+//    recent are almost never public domain) unless the title is a known,
+//    creator-released open film; Creative Commons licences are accepted only
+//    when the film is not a widely released commercial title on TMDB;
+//  • unknown year: rejected.
+const PD_CUTOFF_YEAR = 1977;
+const COMMERCIAL_VOTES = 150;
+// Well-known films their creators released under open licences.
+const KNOWN_OPEN_FILMS = new Set(
+  [
+    'Sita Sings the Blues', 'Big Buck Bunny', 'Sintel', 'Tears of Steel', 'Elephants Dream', 'Cosmos Laundromat',
+    'Cosmos Laundromat: First Cycle', 'Caminandes', 'Agent 327: Operation Barbershop', 'Sprite Fright', 'Coffee Run',
+    'Star Wreck: In the Pirkinning', 'Iron Sky Signal', 'Valkaama',
+  ].map((t) => normTitle(t)),
+);
+
+function normTitle(t) {
+  return String(t || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/^(the|a|an)\s+/, '')
+    .replace(/[^a-z0-9]+/g, '');
+}
+
+const isKnownOpen = (film) => [...KNOWN_OPEN_FILMS].some((k) => normTitle(film.title).startsWith(k));
+
+/** Is this a widely released commercial film according to TMDB? Fails closed. */
+async function looksCommercial(film) {
+  if (!tmdb.isTmdbConfigured()) return true;
+  try {
+    const { results } = await tmdb.search('movie', { q: film.title });
+    const want = normTitle(film.title);
+    return results.some(
+      (r) => normTitle(r.title) === want && (!r.year || Math.abs(r.year - film.year) <= 1) && (r.voteCount ?? 0) >= COMMERCIAL_VOTES,
+    );
+  } catch {
+    return true;
+  }
+}
+
+/** Synchronous rules; returns true / false, or 'check' when TMDB must be consulted. */
+export function vetRule(film) {
+  if (!film) return false;
+  if (isKnownOpen(film)) return true;
+  if (!film.year) return false;
+  if (film.year <= PD_CUTOFF_YEAR) return true;
+  if (film.license.kind === 'pd') return false;
+  return 'check';
+}
+
+export async function isTrustworthy(film) {
+  const rule = vetRule(film);
+  if (rule !== 'check') return rule;
+  return cache.wrap(`archive:vet:${film.id}`, TTL.day, async () => !(await looksCommercial(film)));
+}
+
+async function vetAll(films) {
+  const ok = await Promise.all(films.map((f) => isTrustworthy(f)));
+  return films.filter((_, i) => ok[i]);
+}
+
 const dedupeKey = (f) => `${f.title.toLowerCase().replace(/[^a-z0-9]+/g, '')}|${f.year ?? ''}`;
 
 // ---------- queries ----------
@@ -170,8 +250,9 @@ async function advancedSearch(query, { page = 1, rows = PAGE_SIZE, sort = FREE_S
   return { total: Number(res.numFound) || 0, docs: Array.isArray(res.docs) ? res.docs : [] };
 }
 
-function buildQuery({ q, genre } = {}) {
+function buildQuery({ q, genre, era } = {}) {
   const parts = [BASE_QUERY];
+  if (FREE_ERAS[era]) parts.push(FREE_ERAS[era].q);
   const terms = sanitizeTerms(q);
   if (terms) parts.push(`(title:(${terms}) OR subject:(${terms}))`);
   const g = FREE_GENRES.find((x) => x.slug === genre);
@@ -180,9 +261,9 @@ function buildQuery({ q, genre } = {}) {
 }
 
 /** Paginated list of openly licensed feature films. */
-export async function searchFreeFilms({ q = '', genre = '', sort = 'popular', page = 1 } = {}) {
+export async function searchFreeFilms({ q = '', genre = '', era = '', sort = 'popular', page = 1 } = {}) {
   const sortExpr = FREE_SORTS[sort] || FREE_SORTS.popular;
-  const query = buildQuery({ q, genre });
+  const query = buildQuery({ q, genre, era });
   const key = `archive:list:${query}:${sortExpr}:${page}`;
   return cache.wrap(key, TTL.long, async () => {
     const { total, docs } = await advancedSearch(query, { page, sort: sortExpr });
@@ -196,6 +277,7 @@ export async function searchFreeFilms({ q = '', genre = '', sort = 'popular', pa
       seen.add(k);
       results.push(film);
     }
+    results.splice(0, results.length, ...(await vetAll(results)));
     const totalPages = Math.min(MAX_PAGES, Math.max(1, Math.ceil(total / PAGE_SIZE)));
     return { page, totalPages, totalResults: total, results };
   });
@@ -210,7 +292,7 @@ export async function getFreeFilm(id) {
     const collections = asList(meta?.collection).map((c) => c.toLowerCase());
     if (!meta || json.is_dark || meta.mediatype !== 'movies' || !collections.includes('feature_films')) throw notFound('Film');
     const film = normalizeArchiveDoc({ ...meta, downloads: json.item?.downloads });
-    if (!film) throw notFound('Film');
+    if (!film || !(await isTrustworthy(film))) throw notFound('Film');
     return {
       ...film,
       overview: toPlainText(meta.description, 2000),
@@ -226,7 +308,7 @@ export async function getRelatedFreeFilms(film, limit = 12) {
   const subject = sanitizeTerms(film.genres?.[0] || '');
   const query = subject ? `${BASE_QUERY} AND subject:("${subject}")` : BASE_QUERY;
   return cache.wrap(`archive:related:${film.id}`, TTL.long, async () => {
-    const { docs } = await advancedSearch(query, { rows: limit + 6 });
+    const { docs } = await advancedSearch(query, { rows: limit + 10 });
     const seen = new Set([dedupeKey(film)]);
     const out = [];
     for (const doc of docs) {
@@ -234,19 +316,11 @@ export async function getRelatedFreeFilms(film, limit = 12) {
       if (!f || f.id === film.id || seen.has(dedupeKey(f))) continue;
       seen.add(dedupeKey(f));
       out.push(f);
-      if (out.length >= limit) break;
     }
-    return out;
+    return (await vetAll(out)).slice(0, limit);
   });
 }
 
-const normTitle = (t) =>
-  String(t || '')
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/^(the|a|an)\s+/, '')
-    .replace(/[^a-z0-9]+/g, '');
 
 /**
  * Find a free, openly licensed copy of a TMDB movie by exact title + year (±1).
@@ -259,7 +333,7 @@ export async function findFreeCopy({ title, year }) {
   return cache.wrap(`archive:match:${normTitle(title)}:${year}`, TTL.day, async () => {
     const { docs } = await advancedSearch(query, { rows: 10 });
     const want = normTitle(title);
-    const match = docs.map(normalizeArchiveDoc).find((f) => f && normTitle(f.title) === want && f.year && Math.abs(f.year - year) <= 1);
-    return match || null;
+    const candidates = docs.map(normalizeArchiveDoc).filter((f) => f && normTitle(f.title) === want && f.year && Math.abs(f.year - year) <= 1);
+    return (await vetAll(candidates))[0] || null;
   });
 }

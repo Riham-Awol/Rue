@@ -6,6 +6,7 @@ import {
   sanitizeTerms,
   toPlainText,
   isValidArchiveId,
+  vetRule,
 } from '@/lib/services/archive.service';
 
 describe('archive normalisation', () => {
@@ -72,5 +73,23 @@ describe('archive normalisation', () => {
     });
     expect(film.embedUrl).toMatch(/\/embed\/his_girl_friday$/);
     expect(normalizeArchiveDoc({ identifier: 'x', title: 'No licence' })).toBeNull();
+  });
+
+  it('does not trust licence labels on recent films', () => {
+    const f = (title, year, licenseurl) => normalizeArchiveDoc({ identifier: 'x', title, year, licenseurl });
+    const pd = 'http://creativecommons.org/publicdomain/zero/1.0/';
+    const by = 'http://creativecommons.org/licenses/by/3.0/';
+    expect(vetRule(f('His Girl Friday', 1940, 'http://creativecommons.org/licenses/publicdomain/'))).toBe(true);
+    expect(vetRule(f('Haider ( 2014)', 2014, pd))).toBe(false);
+    expect(vetRule(f('Some Indie Film', 2012, by))).toBe('check');
+    expect(vetRule(f('Sita Sings the Blues', 2008, pd))).toBe(true);
+    expect(vetRule(f('Big Buck Bunny - FULL HD 60 FPS', 2008, by))).toBe(true);
+    expect(vetRule(f('Mystery Reel', undefined, pd))).toBe(false);
+  });
+
+  it('cleans upload junk from titles', () => {
+    const f = normalizeArchiveDoc({ identifier: 'x', title: 'Rockstar ( 2011)', licenseurl: 'http://creativecommons.org/licenses/by/3.0/' });
+    expect(f.title).toBe('Rockstar');
+    expect(normalizeArchiveDoc({ identifier: 'y', title: 'Decay (2012) - The LHC Zombie Film [full film]', licenseurl: 'http://creativecommons.org/licenses/by/3.0/' }).title).toBe('Decay - The LHC Zombie Film');
   });
 });

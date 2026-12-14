@@ -254,11 +254,16 @@ function archiveDoc(n) {
   };
 }
 // A free copy of the synthetic TMDB movie 12, used to test the "watch free" banner.
-const MATCHED = { ...archiveDoc(999), identifier: 'crimson_horizon_12', title: 'Crimson Horizon 12', year: date(12).slice(0, 4) };
+// (modern indie film released by its makers under CC BY — not a big TMDB title)
+const MATCHED = { ...archiveDoc(999), identifier: 'crimson_horizon_12', title: 'Crimson Horizon 12', year: date(12).slice(0, 4), licenseurl: 'http://creativecommons.org/licenses/by/4.0/' };
+// Mislabelled uploads that the app must reject: a recent film marked CC0, and a
+// widely released film (TMDB "Iron Garden 5", 165 votes) marked CC BY.
+const FAKE_PD = { ...archiveDoc(997), identifier: 'fake_pd_2014', title: 'Haider ( 2014)', year: '2014', licenseurl: 'http://creativecommons.org/publicdomain/zero/1.0/' };
+const COMMERCIAL = { ...archiveDoc(996), identifier: 'commercial_cc', title: 'Iron Garden 5', year: date(5).slice(0, 4), licenseurl: 'http://creativecommons.org/licenses/by/3.0/' };
 // Items that must be filtered out by the app.
 const UNLICENSED = { ...archiveDoc(998), identifier: 'no_licence', title: 'Unlicensed Upload', licenseurl: undefined };
 const DUPLICATE = { ...archiveDoc(1), identifier: 'free_film_1_copy' };
-const ARCHIVE_DOCS = [...Array.from({ length: 60 }, (_, i) => archiveDoc(i + 1)), MATCHED, UNLICENSED, DUPLICATE];
+const ARCHIVE_DOCS = [...Array.from({ length: 60 }, (_, i) => archiveDoc(i + 1)), MATCHED, UNLICENSED, DUPLICATE, FAKE_PD, COMMERCIAL];
 
 function archiveSearch(q) {
   const query = q.get('q') || '';
@@ -268,6 +273,8 @@ function archiveSearch(q) {
     const words = title[1].toLowerCase().split(/\s+/).filter(Boolean);
     docs = docs.filter((d) => words.every((w) => `${d.title} ${d.subject.join(' ')}`.toLowerCase().includes(w)));
   }
+  const yr = query.match(/year:\[(\d+) TO (\d+)\]/);
+  if (yr) docs = docs.filter((d) => Number(d.year) >= Number(yr[1]) && Number(d.year) <= Number(yr[2]));
   const subj = query.match(/AND subject:\(([^)]*)\)/);
   if (subj) {
     const terms = subj[1].toLowerCase().split(/\s+or\s+/).map((t) => t.replace(/"/g, '').trim());
