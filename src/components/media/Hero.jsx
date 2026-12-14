@@ -28,7 +28,7 @@ export default function Hero({ items, genreMap = {}, eyebrow = 'Featured Today' 
 
   return (
     <section
-      className="relative h-[78vh] min-h-[520px] w-full overflow-hidden sm:h-[85vh] lg:max-h-[900px]"
+      className="relative flex min-h-[78vh] w-full items-end overflow-hidden sm:min-h-[85vh] lg:min-h-[min(85vh,900px)]"
       aria-roledescription="carousel"
       aria-label="Featured titles"
       onMouseEnter={() => setPaused(true)}
@@ -57,7 +57,9 @@ export default function Hero({ items, genreMap = {}, eyebrow = 'Featured Today' 
       <div className="absolute inset-0 bg-gradient-to-r from-vault-bg via-vault-bg/60 to-transparent" />
       <div className="absolute inset-0 bg-gradient-to-t from-vault-bg via-vault-bg/10 to-black/40" />
 
-      <div className="container-vault relative flex h-full flex-col justify-end pb-20 sm:pb-28">
+      {/* Content flows in normal layout (top padding clears the navbar), so long
+          titles or a late-loading font grow the banner instead of overlapping the menu. */}
+      <div className="container-vault relative flex w-full flex-col justify-end pb-24 pt-28 sm:pb-32 sm:pt-32">
         <AnimatePresence mode="wait">
           <motion.div
             key={`${item.mediaType}-${item.id}`}
@@ -70,7 +72,14 @@ export default function Hero({ items, genreMap = {}, eyebrow = 'Featured Today' 
             <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.3em] text-vault-gold">
               <span className="h-px w-8 bg-vault-gold" /> {eyebrow}
             </p>
-            <h1 className="font-display text-5xl leading-[0.95] tracking-wide text-balance drop-shadow-2xl sm:text-6xl lg:text-7xl xl:text-8xl">
+            <h1
+              className={cn(
+                'line-clamp-3 font-display leading-[0.95] tracking-wide text-balance drop-shadow-2xl',
+                item.title.length > 24
+                  ? 'text-4xl sm:text-5xl lg:text-6xl xl:text-7xl'
+                  : 'text-5xl sm:text-6xl lg:text-7xl xl:text-8xl',
+              )}
+            >
               {item.title}
             </h1>
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-white/85">
@@ -95,7 +104,7 @@ export default function Hero({ items, genreMap = {}, eyebrow = 'Featured Today' 
         </AnimatePresence>
 
         {items.length > 1 && (
-          <div className="absolute bottom-24 right-4 flex gap-2 sm:bottom-32 sm:right-6 lg:right-12" role="tablist" aria-label="Choose featured title">
+          <div className="absolute bottom-12 left-1/2 flex -translate-x-1/2 gap-2 sm:bottom-32 sm:left-auto sm:right-6 sm:translate-x-0 lg:right-12" role="tablist" aria-label="Choose featured title">
             {items.map((it, i) => (
               <button
                 key={it.id}

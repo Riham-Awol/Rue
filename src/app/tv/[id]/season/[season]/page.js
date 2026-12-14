@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ChevronLeft } from 'lucide-react';
+import BackButton from '@/components/ui/BackButton';
 import SafeImage from '@/components/ui/SafeImage';
 import RatingBadge from '@/components/media/RatingBadge';
 import { SetupNotice, ErrorState, EmptyState } from '@/components/ui/States';
@@ -38,9 +38,7 @@ export default async function SeasonPage({ params }) {
 
   return (
     <div className="container-vault pt-24 sm:pt-28">
-      <Link href={`/tv/${id}`} className="inline-flex items-center gap-1 text-sm text-vault-muted hover:text-white">
-        <ChevronLeft className="h-4 w-4" /> {show.title}
-      </Link>
+      <BackButton fallback={`/tv/${id}`} label={`Back to ${show.title}`} />
       <header className="mt-4 flex flex-col gap-6 sm:flex-row">
         <div className="relative aspect-[2/3] w-36 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10">
           <SafeImage src={tmdbImage(data.posterPath || show.posterPath, 'w342')} alt={`${data.name} poster`} sizes="144px" className="object-cover" />

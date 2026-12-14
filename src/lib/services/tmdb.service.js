@@ -121,7 +121,7 @@ export async function getSimilar(mediaType, id, { page = 1 } = {}) {
 export async function getTvDetails(id) {
   const raw = await tmdbGet(
     `/tv/${id}`,
-    { append_to_response: 'aggregate_credits,videos,external_ids,content_ratings,recommendations,similar' },
+    { append_to_response: 'credits,videos,external_ids,content_ratings,recommendations,similar' },
     TTL.medium,
   );
   return normalizeTvDetails(raw);

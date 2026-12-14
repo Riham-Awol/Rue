@@ -47,12 +47,27 @@ await step('Home renders hero + rows', async () => {
   await shot(page, '01-home');
 });
 
-await step('Hero trailer opens YouTube embed modal', async () => {
+await step('Hero content never overlaps the navbar (long title)', async () => {
+  const nav = await page.locator('header nav').boundingBox();
+  const eyebrow = await page.getByText('Featured Today').boundingBox();
+  if (eyebrow.y < nav.y + nav.height) throw new Error(`hero starts at ${eyebrow.y}, navbar ends at ${nav.y + nav.height}`);
+});
+
+await step('Hero trailer opens YouTube embed modal; Back button and browser back close it', async () => {
   await page.getByRole('button', { name: 'Watch Trailer' }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();
   await dialog.locator('iframe[src*="youtube-nocookie.com/embed/"]').waitFor();
   await shot(page, '02-trailer-modal');
+  await dialog.getByRole('button', { name: 'Back' }).click();
+  await dialog.waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Watch Trailer' }).first().click();
+  await dialog.waitFor();
+  await page.goBack();
+  await dialog.waitFor({ state: 'detached' });
+  if (new URL(page.url()).pathname !== '/') throw new Error(`browser back left the page: ${page.url()}`);
+  await page.getByRole('button', { name: 'Watch Trailer' }).first().click();
+  await dialog.waitFor();
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'detached' });
 });
@@ -82,6 +97,22 @@ await step('Movie details: ratings, cast, providers for Ethiopia', async () => {
   await shot(page, '05-where-to-watch');
 });
 
+await step('Back button on a details page returns to the previous page', async () => {
+  await page.goto(`${BASE}/movies`);
+  await page.locator('main a[href^="/movies/"]').first().click();
+  await page.waitForURL(/\/movies\/\d+/);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.waitForURL(/\/movies$/);
+});
+
+await step('Details page opened directly: Back falls back to the catalog', async () => {
+  const { page: p2, ctx } = await newPage();
+  await p2.goto(`${BASE}/movies/12`);
+  await p2.getByRole('button', { name: 'Back', exact: true }).click();
+  await p2.waitForURL(/\/movies$/);
+  await ctx.close();
+});
+
 await step('No ET availability is stated clearly, not replaced by US data', async () => {
   await page.goto(`${BASE}/movies/10`);
   await page.getByText(/No legal streaming, rental or purchase options were found for Ethiopia/).waitFor();
@@ -97,6 +128,9 @@ await step('TV details + season episodes', async () => {
   await page.getByRole('link', { name: /Season 1/ }).first().click();
   await page.getByRole('heading', { name: /1\. Episode 1/ }).waitFor();
   await shot(page, '07-season');
+  await page.getByRole('button', { name: /Back to/ }).click();
+  await page.waitForURL(/\/tv\/301$/);
+  await page.getByRole('heading', { name: 'Seasons' }).waitFor();
 });
 
 await step('Search: suggestions, results, actors tab, no-results', async () => {

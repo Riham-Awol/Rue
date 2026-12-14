@@ -2,7 +2,6 @@
 import Link from 'next/link';
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { motion } from 'framer-motion';
 import PosterCard from './PosterCard';
 import { cn } from '@/lib/utils';
 
@@ -32,11 +31,7 @@ export default function MediaRow({ title, items, href, subtitle, ranked = false,
   if (!items?.length) return null;
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 24 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.5 }}
+    <section
       className="group/row relative py-3 sm:py-4"
       aria-label={title}
     >
@@ -91,6 +86,6 @@ export default function MediaRow({ title, items, href, subtitle, ranked = false,
           <ChevronRight className="h-8 w-8" />
         </button>
       </div>
-    </motion.section>
+    </section>
   );
 }

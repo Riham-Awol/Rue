@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Inter, Bebas_Neue } from 'next/font/google';
 import './globals.css';
 import { auth } from '@/auth';
@@ -5,6 +6,7 @@ import AppProviders from '@/components/layout/AppProviders';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import MobileTabBar from '@/components/layout/MobileTabBar';
+import NavigationProgress from '@/components/layout/NavigationProgress';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
 const bebas = Bebas_Neue({ subsets: ['latin'], weight: '400', variable: '--font-display', display: 'swap' });
@@ -31,6 +33,9 @@ export default async function RootLayout({ children }) {
     <html lang="en" className={`${inter.variable} ${bebas.variable}`}>
       <body>
         <AppProviders session={session}>
+          <Suspense>
+            <NavigationProgress />
+          </Suspense>
           <Navbar />
           <main id="main" className="min-h-[70vh]">
             {children}

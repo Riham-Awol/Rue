@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import SafeImage from '@/components/ui/SafeImage';
+import BackButton from '@/components/ui/BackButton';
 import MediaGrid from '@/components/media/MediaGrid';
 import { SetupNotice, ErrorState } from '@/components/ui/States';
 import * as tmdb from '@/lib/services/tmdb.service';
@@ -30,8 +31,9 @@ export default async function PersonPage({ params }) {
     );
   }
   return (
-    <div className="container-vault pt-24 sm:pt-28">
-      <header className="flex flex-col gap-8 md:flex-row">
+    <div className="container-vault pt-20 lg:pt-24">
+      <BackButton />
+      <header className="mt-6 flex flex-col gap-8 md:flex-row">
         <div className="relative mx-auto aspect-[2/3] w-48 shrink-0 overflow-hidden rounded-xl ring-1 ring-white/10 md:mx-0 md:w-60">
           <SafeImage src={tmdbImage(p.profilePath, 'h632')} alt={p.name} fallback="person" priority sizes="240px" className="object-cover" />
         </div>

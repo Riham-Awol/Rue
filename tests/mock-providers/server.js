@@ -19,7 +19,10 @@ const TV_GENRES = [[10759, 'Action & Adventure'], [35, 'Comedy'], [80, 'Crime'],
 const WORDS = ['Crimson', 'Silent', 'Golden', 'Last', 'Midnight', 'Iron', 'Hidden', 'Velvet', 'Broken', 'Neon', 'Distant', 'Wild'];
 const NOUNS = ['Horizon', 'Empire', 'Signal', 'Harbor', 'Orbit', 'Kingdom', 'Echo', 'Frontier', 'Vault', 'Tide', 'Cipher', 'Garden'];
 
-const titleFor = (id, tv) => `${WORDS[id % WORDS.length]} ${NOUNS[(id * 7) % NOUNS.length]}${tv ? ' (Series)' : ''} ${id}`;
+const titleFor = (id, tv) =>
+  id === 1 && !tv
+    ? 'The Extraordinarily Long Chronicles of the Midnight Archive: Doomsday 1' // exercises long-title layout
+    : `${WORDS[id % WORDS.length]} ${NOUNS[(id * 7) % NOUNS.length]}${tv ? ' (Series)' : ''} ${id}`;
 const pick = (arr, id, n) => Array.from({ length: n }, (_, i) => arr[(id + i * 3) % arr.length].id);
 const date = (id, offsetDays = 0) => new Date(Date.UTC(1995 + (id % 30), id % 12, 1 + (id % 27)) + offsetDays * 864e5).toISOString().slice(0, 10);
 
@@ -183,7 +186,7 @@ function tmdb(path, q) {
       spoken_languages: [{ english_name: 'English' }],
       seasons: [0, 1, 2, 3].map((s) => ({ id: id * 100 + s, season_number: s, name: s ? `Season ${s}` : 'Specials', overview: '', poster_path: null, air_date: date(id + s), episode_count: 8, vote_average: 7.8 })),
       next_episode_to_air: { name: 'The Return', air_date: '2027-01-15', season_number: 3, episode_number: 5 },
-      aggregate_credits: credits(id),
+      credits: credits(id),
       videos: videos(id),
       external_ids: { imdb_id: `tt${2000000 + id}` },
       content_ratings: { results: [{ iso_3166_1: 'US', rating: 'TV-14' }] },

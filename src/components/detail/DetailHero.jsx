@@ -3,6 +3,7 @@ import { Award, Calendar, Clock } from 'lucide-react';
 import SafeImage from '@/components/ui/SafeImage';
 import RatingBadge from '@/components/media/RatingBadge';
 import TitleActions from '@/components/actions/TitleActions';
+import BackButton from '@/components/ui/BackButton';
 import { tmdbImage } from '@/lib/images';
 import { formatDate } from '@/lib/utils';
 
@@ -20,7 +21,10 @@ export default function DetailHero({ item, meta = [], card }) {
         </div>
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-vault-bg to-transparent" />
       </div>
-      <div className="container-vault relative grid gap-8 pb-10 pt-24 md:grid-cols-[minmax(0,260px)_1fr] md:pt-36 lg:grid-cols-[minmax(0,300px)_1fr] lg:gap-12">
+      <div className="container-vault relative pt-20 lg:pt-24">
+        <BackButton fallback={discoverBase} />
+      </div>
+      <div className="container-vault relative grid gap-8 pb-10 pt-6 md:grid-cols-[minmax(0,260px)_1fr] md:pt-8 lg:grid-cols-[minmax(0,300px)_1fr] lg:gap-12">
         <div className="mx-auto w-48 sm:w-56 md:mx-0 md:w-full">
           <div className="relative aspect-[2/3] overflow-hidden rounded-xl shadow-2xl ring-1 ring-white/10">
             <SafeImage src={tmdbImage(item.posterPath, 'w500')} alt={`${item.title} poster`} priority sizes="300px" className="object-cover" />

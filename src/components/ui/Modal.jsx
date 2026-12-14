@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export default function Modal({ open, onClose, children, label, className, size = 'md' }) {
+export default function Modal({ open, onClose, children, label, className, size = 'md', showClose = true }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -61,9 +61,11 @@ export default function Modal({ open, onClose, children, label, className, size 
             exit={{ opacity: 0, scale: 0.97, y: 10 }}
             transition={{ type: 'spring', damping: 26, stiffness: 300 }}
           >
-            <button type="button" onClick={onClose} className="btn-icon absolute right-3 top-3 z-10" aria-label="Close">
-              <X className="h-5 w-5" />
-            </button>
+            {showClose && (
+              <button type="button" onClick={onClose} className="btn-icon absolute right-3 top-3 z-10" aria-label="Close">
+                <X className="h-5 w-5" />
+              </button>
+            )}
             {children}
           </motion.div>
         </motion.div>
