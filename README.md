@@ -6,7 +6,7 @@
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Visit_Site-2ea44f?style=for-the-badge&logo=googlechrome&logoColor=white)](https://cinevault-sigma-gold.vercel.app)
 
-![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=white) ![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat-square&logo=prisma&logoColor=white) ![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white) ![Framer Motion](https://img.shields.io/badge/Framer_Motion-0055FF?style=flat-square&logo=framer&logoColor=white) ![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white) ![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=white) ![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=flat-square&logo=prisma&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white) ![Framer Motion](https://img.shields.io/badge/Framer_Motion-0055FF?style=flat-square&logo=framer&logoColor=white) ![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
 🔗 **Live:** [cinevault-sigma-gold.vercel.app](https://cinevault-sigma-gold.vercel.app)
 
@@ -37,7 +37,7 @@ A cinematic movie and TV discovery hub. You can browse trending titles, search t
 ## Tech stack
 
 - **Next.js 15** (App Router, JavaScript/JSX), **Tailwind CSS**, **Framer Motion**, **Lucide**, **Zustand**
-- **Auth.js v5** (credentials, JWT) · **Prisma 6** · **MySQL 8 / MariaDB**
+- **Auth.js v5** (credentials, JWT) · **Prisma 6** · **PostgreSQL** (Prisma Postgres on Vercel)
 - Zod validation · Vitest · Playwright smoke tests
 
 ## Architecture
@@ -87,7 +87,7 @@ tests/   unit/ (Vitest) · e2e/ (API + browser smoke) · mock-providers/ (offlin
 ## Getting started
 
 ### 1. Requirements
-Node 20+, and MySQL 8 (or MariaDB 10.6+).
+Node 22, and PostgreSQL 14+.
 
 ### 2. API keys (all free tiers)
 | Provider | Required | Get it |
@@ -148,15 +148,13 @@ All responses are `{ success: true, data, meta? }` or `{ success: false, error: 
 | GET/PATCH | `/api/profile` · GET `/api/profile/avatar` | |
 | POST | `/api/auth/register` · `forgot-password` · `reset-password` · GET/POST `/api/region` | |
 
-## Deployment (Vercel + free MySQL)
+## Deployment (Vercel + Prisma Postgres)
 
 `vercel.json` already sets the build command (`npm run vercel-build`, which runs `prisma migrate deploy` and creates the tables automatically on every deploy). It also pins functions to Frankfurt (`fra1`), the closest region to Ethiopia.
 
-1. **Database:** create a free MySQL service at https://aiven.io (choose a Frankfurt / `europe-central` cloud region). Copy its *Service URI* and change it to the form
-   `mysql://avnadmin:PASSWORD@HOST:PORT/defaultdb?sslaccept=accept_invalid_certs&connection_limit=5`
-   (Aiven signs certificates with its own CA, so the traffic stays encrypted but isn't verified against a public CA. `connection_limit` keeps serverless functions from exhausting connections.)
-2. **Vercel:** go to https://vercel.com/new, import this GitHub repository and add these environment variables:
-   `DATABASE_URL`, `AUTH_SECRET` (`openssl rand -base64 32`), `TMDB_READ_ACCESS_TOKEN`, and optionally `OMDB_API_KEY`, `YOUTUBE_API_KEY`, `WATCHMODE_API_KEY`, `DEFAULT_REGION=ET`, plus the `SMTP_*` settings for reset e-mails. `APP_URL` is optional: the production domain is detected.
+1. **Vercel:** go to https://vercel.com/new and import this GitHub repository.
+2. **Database:** in the project's **Storage** tab add **Prisma Postgres** (free; or run `vercel integration add prisma/prisma-postgres`). It sets `DATABASE_URL` (used for migrations) and `DATABASE_URL_POOLED` (used by the app at runtime) automatically.
+   Then add these environment variables: `AUTH_SECRET` (`openssl rand -base64 32`), `TMDB_READ_ACCESS_TOKEN`, and optionally `OMDB_API_KEY`, `YOUTUBE_API_KEY`, `WATCHMODE_API_KEY`, `DEFAULT_REGION=ET`, plus the `SMTP_*` settings for reset e-mails. `APP_URL` is optional: the production domain is detected.
 3. Click **Deploy**. Afterwards, check `https://<your-app>.vercel.app/api/health`: it should report `"database":"ok"` and `true` for each configured provider.
 4. *(Optional)* To create the demo account, run `DATABASE_URL="<same url>" npm run db:seed` once from your own machine.
 

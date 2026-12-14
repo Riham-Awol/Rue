@@ -1,4 +1,4 @@
-// CineVault database schema (MySQL).
+// CineVault database schema (PostgreSQL).
 // External catalog data lives in TMDB / OMDb / Watchmode. We only store the
 // provider IDs plus a minimal display snapshot (title, poster path, year,
 // genre ids) so personal lists render and power recommendations without
@@ -9,7 +9,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -52,7 +52,7 @@ model UserProfile {
   userId      String   @unique @map("user_id")
   displayName String   @map("display_name") @db.VarChar(60)
   // Small square avatar stored as a data URL (client-side resized to ≤256px)
-  avatarUrl   String?  @map("avatar_url") @db.MediumText
+  avatarUrl   String?  @map("avatar_url") @db.Text
   bio         String?  @db.VarChar(280)
   updatedAt   DateTime @updatedAt @map("updated_at")
 
@@ -177,7 +177,7 @@ model UserRating {
   posterPath  String?   @map("poster_path") @db.VarChar(100)
   genreIds    Json      @map("genre_ids")
   // 1–10
-  rating      Int       @db.TinyInt
+  rating      Int       @db.SmallInt
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
