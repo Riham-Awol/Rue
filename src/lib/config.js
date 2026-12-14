@@ -34,6 +34,11 @@ export const config = {
       return Boolean(this.apiKey);
     },
   },
+  // Internet Archive: public, keyless API. Only used for its curated, openly
+  // licensed feature-film collection.
+  archive: {
+    baseUrl: trim(process.env.ARCHIVE_BASE_URL) || 'https://archive.org',
+  },
   defaultRegion: (trim(process.env.DEFAULT_REGION) || 'ET').toUpperCase(),
   // On Vercel the production domain is detected automatically when APP_URL is unset.
   appUrl:

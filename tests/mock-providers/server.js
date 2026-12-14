@@ -235,6 +235,49 @@ function watchmode(path, q) {
   return undefined;
 }
 
+// ---------- Internet Archive (feature_films) ----------
+const ARCHIVE_SUBJECTS = ['comedy', 'horror', 'drama', 'film noir', 'western', 'science fiction'];
+function archiveDoc(n) {
+  const id = `free_film_${n}`;
+  return {
+    identifier: id,
+    title: `Public Reel ${n}`,
+    year: String(1920 + (n % 50)),
+    runtime: n % 3 === 0 ? `1:${String(10 + (n % 40)).padStart(2, '0')}:05` : `${60 + (n % 50)} min`,
+    description: `<p>A synthetic <b>public-domain</b> film #${n}.<br>Restored &amp; free.</p>`,
+    subject: [ARCHIVE_SUBJECTS[n % ARCHIVE_SUBJECTS.length], 'feature film'],
+    licenseurl: n % 4 === 0 ? 'http://creativecommons.org/publicdomain/mark/1.0/' : 'http://creativecommons.org/licenses/publicdomain/',
+    downloads: 100000 - n * 100,
+    creator: `Studio ${n % 7}`,
+    collection: ['feature_films', 'moviesandfilms'],
+    mediatype: 'movies',
+  };
+}
+// A free copy of the synthetic TMDB movie 12, used to test the "watch free" banner.
+const MATCHED = { ...archiveDoc(999), identifier: 'crimson_horizon_12', title: 'Crimson Horizon 12', year: date(12).slice(0, 4) };
+// Items that must be filtered out by the app.
+const UNLICENSED = { ...archiveDoc(998), identifier: 'no_licence', title: 'Unlicensed Upload', licenseurl: undefined };
+const DUPLICATE = { ...archiveDoc(1), identifier: 'free_film_1_copy' };
+const ARCHIVE_DOCS = [...Array.from({ length: 60 }, (_, i) => archiveDoc(i + 1)), MATCHED, UNLICENSED, DUPLICATE];
+
+function archiveSearch(q) {
+  const query = q.get('q') || '';
+  let docs = ARCHIVE_DOCS;
+  const title = query.match(/(?<!-)title:\(([^)]*)\)/);
+  if (title) {
+    const words = title[1].toLowerCase().split(/\s+/).filter(Boolean);
+    docs = docs.filter((d) => words.every((w) => `${d.title} ${d.subject.join(' ')}`.toLowerCase().includes(w)));
+  }
+  const subj = query.match(/AND subject:\(([^)]*)\)/);
+  if (subj) {
+    const terms = subj[1].toLowerCase().split(/\s+or\s+/).map((t) => t.replace(/"/g, '').trim());
+    docs = docs.filter((d) => d.subject.some((s) => terms.some((t) => s.includes(t))));
+  }
+  const rows = Number(q.get('rows') || 50);
+  const p = Number(q.get('page') || 1);
+  return { response: { numFound: docs.length, start: (p - 1) * rows, docs: docs.slice((p - 1) * rows, p * rows) } };
+}
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, `http://localhost:${PORT}`);
   const q = url.searchParams;
@@ -267,6 +310,18 @@ const server = http.createServer((req, res) => {
   if (url.pathname.startsWith('/watchmode/v1')) {
     const body = watchmode(url.pathname.replace('/watchmode/v1', ''), q);
     return body === undefined ? send(404, { error: 'not found' }) : send(200, body);
+  }
+  if (url.pathname === '/archive/advancedsearch.php') return send(200, archiveSearch(q));
+  if ((m = url.pathname.match(/^\/archive\/metadata\/(.+)$/))) {
+    const doc = ARCHIVE_DOCS.find((d) => d.identifier === decodeURIComponent(m[1]));
+    return send(200, doc ? { metadata: doc, files: [] } : {});
+  }
+  if ((m = url.pathname.match(/^\/archive\/services\/img\/(.+)$/))) {
+    const n = Number((m[1].match(/\d+/) || [0])[0]);
+    return send(200, svg(m[1], n % 2 ? 640 : 300, n % 2 ? 480 : 450, (n * 53) % 360), 'image/svg+xml');
+  }
+  if ((m = url.pathname.match(/^\/archive\/embed\/(.+)$/))) {
+    return send(200, `<!doctype html><body style="margin:0;background:#111;color:#ccc;font:16px sans-serif;display:flex;align-items:center;justify-content:center;height:100vh">Archive player: ${m[1].replace(/[^\w.-]/g, '')}</body>`, 'text/html');
   }
   return send(404, { error: 'unknown mock route', path: url.pathname });
 });

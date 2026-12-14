@@ -347,6 +347,38 @@ await test('Reset with invalid token rejected', async () => {
   assert.equal(r.json.error.code, 'INVALID_TOKEN');
 });
 
+console.log('\nFree movies (Internet Archive)');
+await test('List returns only openly licensed, de-duplicated films', async () => {
+  const { data, meta } = ok(await anon.req('/api/free-films'));
+  assert.equal(data.length > 0, true);
+  assert.ok(data.every((f) => f.license?.label && f.embedUrl && f.sourceUrl.startsWith('https://archive.org/details/')));
+  assert.ok(!data.some((f) => f.id === 'no_licence'), 'unlicensed item filtered');
+  assert.ok(!data.some((f) => f.id === 'free_film_1_copy'), 'duplicate filtered');
+  assert.equal(meta.source, 'Internet Archive');
+  assert.equal(meta.hasNextPage, true);
+  assert.ok(!/<[a-z]/i.test(data[0].overview), 'HTML stripped');
+});
+await test('Search, genre filter and paging', async () => {
+  const { data } = ok(await anon.req('/api/free-films?q=Reel%2017'));
+  assert.ok(data.some((f) => f.title === 'Public Reel 17'));
+  const g = ok(await anon.req('/api/free-films?genre=western')).data;
+  assert.ok(g.length > 0 && g.every((f) => f.genres.includes('Western')));
+  const p2 = ok(await anon.req('/api/free-films?page=2')).data;
+  assert.ok(p2.length > 0);
+});
+await test('Invalid filters are rejected', async () => {
+  assert.equal((await anon.req('/api/free-films?genre=nope')).status, 400);
+  assert.equal((await anon.req('/api/free-films?sort=random')).status, 400);
+});
+await test('Film details; unlicensed and malformed ids are 404', async () => {
+  const { data } = ok(await anon.req('/api/free-films/free_film_3'));
+  assert.equal(data.title, 'Public Reel 3');
+  assert.equal(data.runtime, 73);
+  assert.equal((await anon.req('/api/free-films/no_licence')).status, 404);
+  assert.equal((await anon.req('/api/free-films/does_not_exist')).status, 404);
+  assert.equal((await anon.req('/api/free-films/..%2F..%2Fetc')).status, 404);
+});
+
 console.log('\nRate limiting');
 await test('Strict auth endpoints throttle after 15 POSTs / 15 min', async () => {
   let last;

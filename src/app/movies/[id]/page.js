@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
+import FreeCopyBanner from '@/components/free/FreeCopyBanner';
 import DetailHero from '@/components/detail/DetailHero';
 import CastRail from '@/components/detail/CastRail';
 import TrailerGallery from '@/components/detail/TrailerGallery';
@@ -63,6 +65,9 @@ export default async function MoviePage({ params }) {
 
       <div className="container-vault grid gap-12 py-8 lg:grid-cols-[1fr_300px]">
         <div className="min-w-0 space-y-12">
+          <Suspense fallback={null}>
+            <FreeCopyBanner title={movie.title} originalTitle={movie.originalTitle} year={movie.year} />
+          </Suspense>
           <ErrorBoundary title="Where to watch failed to load">
             <WhereToWatch mediaType="movie" id={movie.id} title={movie.title} initialRegion={region} />
           </ErrorBoundary>

@@ -14,6 +14,7 @@ export const NAV_LINKS = [
   { href: '/tv', label: 'TV Shows' },
   { href: '/genres', label: 'Genres' },
   { href: '/trending', label: 'Trending' },
+  { href: '/free', label: 'Free Movies' },
   { href: '/watchlist', label: 'My Watchlist' },
 ];
 

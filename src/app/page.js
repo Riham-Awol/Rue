@@ -4,6 +4,8 @@ import ServerRow from '@/components/home/ServerRow';
 import RecommendedRow from '@/components/home/RecommendedRow';
 import ContinueExploring from '@/components/home/ContinueExploring';
 import GenreRail from '@/components/home/GenreRail';
+import FreeFilmRow from '@/components/free/FreeFilmRow';
+import { searchFreeFilms } from '@/lib/services/archive.service';
 import ErrorBoundary from '@/components/ui/ErrorBoundary';
 import { RowSkeleton, HeroSkeleton } from '@/components/ui/Skeletons';
 import { SetupNotice, ErrorState } from '@/components/ui/States';
@@ -35,6 +37,20 @@ async function GenreSection() {
   return <GenreRail genres={data || []} />;
 }
 
+async function FreeSection() {
+  const { data } = await settle(searchFreeFilms({ sort: 'popular' }));
+  if (!data?.results?.length) return null;
+  return (
+    <FreeFilmRow
+      title="Free to Watch"
+      eyebrow="Full movies · 100% legal"
+      subtitle="Public-domain classics you can stream right now"
+      films={data.results.slice(0, 18)}
+      href="/free"
+    />
+  );
+}
+
 const row = (props) => (
   <Suspense fallback={<RowSkeleton />}>
     <ServerRow {...props} />
@@ -53,6 +69,9 @@ export default function HomePage() {
         <ErrorBoundary>
           <ContinueExploring />
         </ErrorBoundary>
+        <Suspense fallback={<RowSkeleton />}>
+          <FreeSection />
+        </Suspense>
         {row({ title: 'Popular Movies', load: () => tmdb.getMovieList('popular'), href: '/movies?sort=popularity.desc' })}
         <ErrorBoundary>
           <RecommendedRow />

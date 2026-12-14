@@ -113,6 +113,37 @@ await step('Details page opened directly: Back falls back to the catalog', async
   await ctx.close();
 });
 
+await step('Free movies: home row, catalog, filters, player page', async () => {
+  await page.goto(`${BASE}/`);
+  const row = page.getByRole('region', { name: 'Free to Watch' });
+  await row.waitFor();
+  await row.getByRole('link', { name: 'See all' }).click();
+  await page.waitForURL(/\/free$/);
+  await page.getByRole('heading', { name: 'Free Movies' }).waitFor();
+  await page.getByRole('link', { name: 'Western' }).click();
+  await page.waitForURL(/genre=western/);
+  await page.getByPlaceholder(/Search free movies/).fill('Reel 10');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.waitForURL(/q=Reel/);
+  await page.getByRole('link', { name: /Public Reel 10 \(\d{4}\) – watch free/ }).first().click();
+  await page.waitForURL(/\/free\/free_film_10$/);
+  await page.getByRole('heading', { level: 1, name: 'Public Reel 10' }).waitFor();
+  await page.locator('iframe[src*="/embed/free_film_10"]').waitFor();
+  await page.getByText('Public domain').first().waitFor();
+  await shot(page, '12-free-player');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await page.waitForURL(/\/free\?/);
+});
+
+await step('Movie with a free public-domain copy links to the player', async () => {
+  await page.goto(`${BASE}/movies/12`);
+  await page.getByRole('link', { name: /Watch the full movie free/ }).click();
+  await page.waitForURL(/\/free\/crimson_horizon_12$/);
+  await page.goto(`${BASE}/movies/10`);
+  await page.getByRole('heading', { name: 'Where to Watch' }).waitFor();
+  if (await page.getByText('Watch the full movie free').count()) throw new Error('banner shown without a match');
+});
+
 await step('No ET availability is stated clearly, not replaced by US data', async () => {
   await page.goto(`${BASE}/movies/10`);
   await page.getByText(/No legal streaming, rental or purchase options were found for Ethiopia/).waitFor();

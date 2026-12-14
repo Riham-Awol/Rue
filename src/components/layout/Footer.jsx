@@ -8,8 +8,8 @@ export default function Footer() {
         <div>
           <Logo />
           <p className="mt-4 max-w-sm text-sm text-vault-muted">
-            Discover films and series, watch official trailers and find where to watch them legally. CineVault does not host or stream
-            copyrighted content.
+            Discover films and series, watch official trailers and find where to watch them legally. Free movies are public-domain or
+            Creative Commons films played from the Internet Archive; CineVault does not host or stream copyrighted content.
           </p>
         </div>
         <div>
@@ -20,6 +20,7 @@ export default function Footer() {
               ['/tv', 'TV Shows'],
               ['/genres', 'Genres'],
               ['/trending', 'Trending'],
+              ['/free', 'Free Movies'],
               ['/search', 'Search'],
             ].map(([href, label]) => (
               <li key={href}>
@@ -64,6 +65,13 @@ export default function Footer() {
                 YouTube
               </a>{' '}
               under the YouTube Terms of Service.
+            </li>
+            <li>
+              Free movies are streamed from the{' '}
+              <a href="https://archive.org/details/feature_films" target="_blank" rel="noopener noreferrer" className="text-white/80 hover:underline">
+                Internet Archive
+              </a>
+              .
             </li>
           </ul>
         </div>
