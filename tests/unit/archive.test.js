@@ -7,6 +7,9 @@ import {
   toPlainText,
   isValidArchiveId,
   vetRule,
+  searchFreeFilms,
+  getFreeFilm,
+  findFreeCopy,
 } from '@/lib/services/archive.service';
 
 describe('archive normalisation', () => {
@@ -71,7 +74,7 @@ describe('archive normalisation', () => {
       genres: ['Comedy', 'Cary Grant'],
       sourceUrl: 'https://archive.org/details/his_girl_friday',
     });
-    expect(film.embedUrl).toMatch(/\/embed\/his_girl_friday$/);
+    expect(film.embedUrl).toBeNull();
     expect(normalizeArchiveDoc({ identifier: 'x', title: 'No licence' })).toBeNull();
   });
 
@@ -79,11 +82,11 @@ describe('archive normalisation', () => {
     const f = (title, year, licenseurl) => normalizeArchiveDoc({ identifier: 'x', title, year, licenseurl });
     const pd = 'http://creativecommons.org/publicdomain/zero/1.0/';
     const by = 'http://creativecommons.org/licenses/by/3.0/';
-    expect(vetRule(f('His Girl Friday', 1940, 'http://creativecommons.org/licenses/publicdomain/'))).toBe(true);
+    expect(vetRule(f('His Girl Friday', 1940, pd))).toBe(false);
     expect(vetRule(f('Haider ( 2014)', 2014, pd))).toBe(false);
-    expect(vetRule(f('Some Indie Film', 2012, by))).toBe('check');
-    expect(vetRule(f('Sita Sings the Blues', 2008, pd))).toBe(true);
-    expect(vetRule(f('Big Buck Bunny - FULL HD 60 FPS', 2008, by))).toBe(true);
+    expect(vetRule(f('Some Indie Film', 2012, by))).toBe(false);
+    expect(vetRule(f('Sita Sings the Blues', 2008, pd))).toBe(false);
+    expect(vetRule(f('Big Buck Bunny - FULL HD 60 FPS', 2008, by))).toBe(false);
     expect(vetRule(f('Mystery Reel', undefined, pd))).toBe(false);
   });
 
@@ -91,5 +94,24 @@ describe('archive normalisation', () => {
     const f = normalizeArchiveDoc({ identifier: 'x', title: 'Rockstar ( 2011)', licenseurl: 'http://creativecommons.org/licenses/by/3.0/' });
     expect(f.title).toBe('Rockstar');
     expect(normalizeArchiveDoc({ identifier: 'y', title: 'Decay (2012) - The LHC Zombie Film [full film]', licenseurl: 'http://creativecommons.org/licenses/by/3.0/' }).title).toBe('Decay - The LHC Zombie Film');
+  });
+});
+
+
+describe('verified official catalog', () => {
+  it('provides evidence and fails closed without an edition-level player', async () => {
+    const {results,totalResults} = await searchFreeFilms();
+    expect(totalResults).toBe(4);
+    expect(results.every(f=>f.rightsEvidence && f.sourceUrl.startsWith('https://') && f.embedUrl===null)).toBe(true);
+    expect((await searchFreeFilms({genre:'western'})).results[0].id).toBe('loc-great-train-robbery');
+    expect((await searchFreeFilms({era:'modern'})).results[0].id).toBe('youtube-big-buck-bunny');
+    expect((await searchFreeFilms({page:2})).results).toEqual([]);
+  });
+  it('only accepts exact catalog IDs and title/year matches', async () => {
+    expect((await getFreeFilm('loc-within-our-gates')).providerName).toBe('Library of Congress');
+    await expect(getFreeFilm('fake_pd_2014')).rejects.toThrow();
+    expect(await findFreeCopy({title:'Big Buck Bunny',year:2008})).toMatchObject({id:'youtube-big-buck-bunny'});
+    expect(await findFreeCopy({title:'Big Buck Bunny 4K',year:2008})).toBeNull();
+    expect(await findFreeCopy({title:'Within Our Gates',year:1921})).toBeNull();
   });
 });
