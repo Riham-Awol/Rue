@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 export const metadata = {
   title: "Free Movies",
   description:
-    "Watch public-domain and Creative Commons feature films for free, streamed legally from the Internet Archive.",
+    "Discover public-domain and creator-authorized films with official viewing links.",
 };
 
 const SORT_LABELS = {
@@ -70,8 +70,7 @@ export default async function FreeMoviesPage({ searchParams }) {
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-vault-muted">
             New movies that streaming services offer free with ads, plus
-            full-length public-domain and Creative Commons films you can play
-            right here.
+            a curated collection of public-domain and creator-authorized films with official viewing links.
           </p>
         </header>
       </div>
@@ -85,10 +84,9 @@ export default async function FreeMoviesPage({ searchParams }) {
       </Suspense>
 
       <div className="container-vault">
-        <h2 className="section-title">Full movies to watch here</h2>
+        <h2 className="section-title">Verified free films on official sites</h2>
         <p className="mb-4 mt-1 max-w-3xl text-xs text-vault-muted sm:text-sm">
-          Public-domain and Creative Commons films that play right on CineVault
-          through the Internet Archive.
+          Each edition has a rights source and opens on its official provider. No arbitrary third-party embeds.
         </p>
         <div className="mb-6 space-y-4">
           <form
@@ -108,7 +106,7 @@ export default async function FreeMoviesPage({ searchParams }) {
               <input
                 name="q"
                 defaultValue={q}
-                placeholder="Search free movies, e.g. Chaplin, noir, zombies"
+                placeholder="Search free movies, e.g. silent, western, animation"
                 className="w-full rounded-full border border-white/10 bg-black/40 py-2.5 pl-9 pr-4 text-sm placeholder:text-vault-muted focus:border-vault-accent focus:outline-none"
               />
             </label>
@@ -175,7 +173,7 @@ export default async function FreeMoviesPage({ searchParams }) {
         {error && (
           <ErrorState
             title="Free movies are unavailable right now"
-            message="The Internet Archive didn't respond. Please try again in a moment."
+            message="The verified catalog could not be loaded. Please try again in a moment."
           />
         )}
         {data && !data.results.length && (
@@ -205,21 +203,10 @@ export default async function FreeMoviesPage({ searchParams }) {
             />
           </>
         )}
-        <p className="pb-6 text-[11px] text-vault-muted">
-          Films and licence information come from the{" "}
-          <a
-            href="https://archive.org/details/feature_films"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-white"
-          >
-            Internet Archive Feature Films collection
-          </a>
-          . CineVault only lists items that carry a public-domain or Creative
-          Commons licence, hides recent films whose licence label looks wrong
-          (for example a studio film marked &ldquo;public domain&rdquo;), and
-          does not host any video.
-        </p>
+        <div className="mb-6 rounded-xl border border-white/10 p-4 text-sm text-vault-muted">
+          <h3 className="mb-2 font-semibold text-white">More official sources</h3>
+          <p>Browse the <a href="https://www.loc.gov/free-to-use/public-domain-films-from-the-national-film-registry/" target="_blank" rel="noopener noreferrer" className="underline">Library of Congress public-domain collection</a>, <a href="https://archive.org/details/feature_films" target="_blank" rel="noopener noreferrer" className="underline">Internet Archive feature-film directory</a> (verify each item's edition rights), and <a href="https://watch.plex.tv/" target="_blank" rel="noopener noreferrer" className="underline">Plex legal free-with-ads library</a> (availability varies by title and country). These are external services. CineVault never promises that all uploads or movies are playable free.</p>
+        </div>
       </div>
     </>
   );
