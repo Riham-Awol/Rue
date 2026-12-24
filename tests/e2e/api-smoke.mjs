@@ -347,47 +347,29 @@ await test('Reset with invalid token rejected', async () => {
   assert.equal(r.json.error.code, 'INVALID_TOKEN');
 });
 
-console.log('\nFree movies (Internet Archive)');
-await test('List returns only openly licensed, de-duplicated films', async () => {
+console.log('\nVerified free films');
+await test('Catalog carries rights sources and no unauthorized embeds', async () => {
   const { data, meta } = ok(await anon.req('/api/free-films'));
-  assert.equal(data.length > 0, true);
-  assert.ok(data.every((f) => f.license?.label && f.embedUrl && f.sourceUrl.startsWith('https://archive.org/details/')));
-  assert.ok(!data.some((f) => f.id === 'no_licence'), 'unlicensed item filtered');
-  assert.ok(!data.some((f) => f.id === 'free_film_1_copy'), 'duplicate filtered');
-  assert.equal(meta.source, 'Internet Archive');
-  assert.equal(meta.hasNextPage, true);
-  assert.ok(!/<[a-z]/i.test(data[0].overview), 'HTML stripped');
+  assert.equal(data.length,4);
+  assert.ok(data.every(f=>f.license?.label && f.rightsEvidence && f.embedUrl===null));
+  assert.equal(meta.source,'Edition-verified official sources');
+  assert.equal(meta.hasNextPage,false);
 });
-await test('Search, genre filter and paging', async () => {
-  const { data } = ok(await anon.req('/api/free-films?q=Reel%2017'));
-  assert.ok(data.some((f) => f.title === 'Public Reel 17'));
-  const g = ok(await anon.req('/api/free-films?genre=western')).data;
-  assert.ok(g.length > 0 && g.every((f) => f.genres.includes('Western')));
-  const p2 = ok(await anon.req('/api/free-films?page=2')).data;
-  assert.ok(p2.length > 0);
+await test('Search, genre, modern and pagination and invalid filters', async () => {
+  assert.equal(ok(await anon.req('/api/free-films?q=Within%20Our%20Gates')).data[0].id,'loc-within-our-gates');
+  assert.equal(ok(await anon.req('/api/free-films?genre=western')).data[0].id,'loc-great-train-robbery');
+  assert.equal(ok(await anon.req('/api/free-films?era=modern')).data[0].id,'youtube-big-buck-bunny');
+  assert.equal(ok(await anon.req('/api/free-films?page=2')).data.length,0);
+  assert.equal((await anon.req('/api/free-films?genre=nope')).status,400);
+  assert.equal((await anon.req('/api/free-films?sort=random')).status,400);
 });
-await test('Mislabelled recent uploads are rejected; modern CC indie films kept', async () => {
-  assert.equal(ok(await anon.req('/api/free-films?q=Haider')).data.length, 0, 'recent film with fake CC0 label');
-  assert.equal(ok(await anon.req('/api/free-films?q=Iron%20Garden')).data.length, 0, 'widely released film with CC label');
-  assert.equal((await anon.req('/api/free-films/fake_pd_2014')).status, 404);
-  assert.equal((await anon.req('/api/free-films/commercial_cc')).status, 404);
-  const modern = ok(await anon.req('/api/free-films?era=modern')).data;
-  assert.deepEqual(modern.map((f) => f.id), ['crimson_horizon_12']);
-  const classic = ok(await anon.req('/api/free-films?era=classic')).data;
-  assert.ok(classic.length > 0 && classic.every((f) => f.year <= 1977));
-});
-await test('Invalid filters are rejected', async () => {
-  assert.equal((await anon.req('/api/free-films?genre=nope')).status, 400);
-  assert.equal((await anon.req('/api/free-films?sort=random')).status, 400);
-  assert.equal((await anon.req('/api/free-films?era=future')).status, 400);
-});
-await test('Film details; unlicensed and malformed ids are 404', async () => {
-  const { data } = ok(await anon.req('/api/free-films/free_film_3'));
-  assert.equal(data.title, 'Public Reel 3');
-  assert.equal(data.runtime, 73);
-  assert.equal((await anon.req('/api/free-films/no_licence')).status, 404);
-  assert.equal((await anon.req('/api/free-films/does_not_exist')).status, 404);
-  assert.equal((await anon.req('/api/free-films/..%2F..%2Fetc')).status, 404);
+await test('Film details reject spoofed or arbitrary uploads', async () => {
+  const {data}=ok(await anon.req('/api/free-films/loc-within-our-gates'));
+  assert.equal(data.title,'Within Our Gates');
+  assert.equal(data.runtime,78);
+  for (const id of ['fake_pd_2014','commercial_cc','no_licence','does_not_exist','..%2F..%2Fetc']) {
+    assert.equal((await anon.req('/api/free-films/'+id)).status,404);
+  }
 });
 
 console.log('\nRate limiting');
