@@ -350,7 +350,7 @@ await test('Reset with invalid token rejected', async () => {
 console.log('\nVerified free films');
 await test('Catalog carries rights sources and no unauthorized embeds', async () => {
   const { data, meta } = ok(await anon.req('/api/free-films'));
-  assert.equal(data.length,4);
+  assert.equal(data.length,8);
   assert.ok(data.every(f=>f.license?.label && f.rightsEvidence && f.embedUrl===null));
   assert.equal(meta.source,'Edition-verified official sources');
   assert.equal(meta.hasNextPage,false);
