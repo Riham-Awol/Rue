@@ -205,7 +205,7 @@ export default async function FreeMoviesPage({ searchParams }) {
         )}
         <div className="mb-6 rounded-xl border border-white/10 p-4 text-sm text-vault-muted">
           <h3 className="mb-2 font-semibold text-white">More official sources</h3>
-          <p>Browse the <a href="https://www.loc.gov/free-to-use/public-domain-films-from-the-national-film-registry/" target="_blank" rel="noopener noreferrer" className="underline">Library of Congress public-domain collection</a>, <a href="https://archive.org/details/feature_films" target="_blank" rel="noopener noreferrer" className="underline">Internet Archive feature-film directory</a> (verify each item's edition rights), and <a href="https://watch.plex.tv/" target="_blank" rel="noopener noreferrer" className="underline">Plex legal free-with-ads library</a> (availability varies by title and country). These are external services. CineVault never promises that all uploads or movies are playable free.</p>
+          <p>Browse the <a href="https://www.loc.gov/free-to-use/public-domain-films-from-the-national-film-registry/" target="_blank" rel="noopener noreferrer" className="underline">Library of Congress public-domain collection</a>, <a href="https://archive.org/details/feature_films" target="_blank" rel="noopener noreferrer" className="underline">Internet Archive feature-film directory</a> (verify each item&apos;s edition rights), and <a href="https://watch.plex.tv/" target="_blank" rel="noopener noreferrer" className="underline">Plex legal free-with-ads library</a> (availability varies by title and country). These are external services. CineVault never promises that all uploads or movies are playable free.</p>
         </div>
       </div>
     </>
