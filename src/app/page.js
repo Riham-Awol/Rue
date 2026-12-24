@@ -44,7 +44,7 @@ async function FreeSection() {
     <FreeFilmRow
       title="Free to Watch"
       eyebrow="Full movies · 100% legal"
-      subtitle="Public-domain classics you can stream right now"
+      subtitle="Verified public-domain and creator-authorized viewing links"
       films={data.results.slice(0, 18)}
       href="/free"
     />
