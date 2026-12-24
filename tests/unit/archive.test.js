@@ -101,7 +101,7 @@ describe('archive normalisation', () => {
 describe('verified official catalog', () => {
   it('provides evidence and fails closed without an edition-level player', async () => {
     const {results,totalResults} = await searchFreeFilms();
-    expect(totalResults).toBe(4);
+    expect(totalResults).toBe(8);
     expect(results.every(f=>f.rightsEvidence && f.sourceUrl.startsWith('https://') && f.embedUrl===null)).toBe(true);
     expect((await searchFreeFilms({genre:'western'})).results[0].id).toBe('loc-great-train-robbery');
     expect((await searchFreeFilms({era:'modern'})).results[0].id).toBe('youtube-big-buck-bunny');
