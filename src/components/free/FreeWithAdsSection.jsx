@@ -37,7 +37,7 @@ export default async function FreeWithAdsSection({ homeRegion, region, hrefFor }
         <h2 className="section-title mt-0.5">Free on streaming services in {name}</h2>
         <p className="mt-1 max-w-3xl text-xs text-vault-muted sm:text-sm">
           Recent films that licensed services such as Tubi, Pluto TV, Plex or YouTube offer free with ads. Open a movie to see the trailer
-          and the link to the service.{!isHome && ` These services only play inside ${name}.`}
+          and legal viewing links. Availability data by JustWatch via TMDB.{!isHome && ` These are catalog results for ${name}, not a guarantee of availability at your location.`}
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
           <span className="text-vault-muted">Country:</span>
@@ -58,7 +58,7 @@ export default async function FreeWithAdsSection({ homeRegion, region, hrefFor }
       ) : (
         <p className="container-vault mt-4 text-sm text-vault-muted">
           No free, ad-supported services list recent movies for {name} yet. Free services like these launch country by country, so
-          this can change. Pick another country above to see what&apos;s free there.
+          this can change. Other regional catalogs are informational only.
         </p>
       )}
     </section>
