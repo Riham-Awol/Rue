@@ -19,6 +19,9 @@ export const metadata = {
   title: { default: 'CineVault – Discover Movies & TV, Find Where to Watch', template: '%s · CineVault' },
   description: 'Discover trending movies and TV shows, watch official trailers, build watchlists and find legal streaming options.',
   openGraph: { siteName: 'CineVault', type: 'website' },
+  // A stable conventional path supports Safari's Add to Home Screen discovery.
+  icons: { apple: [{ url: '/apple-touch-icon.png?v=2', sizes: '180x180', type: 'image/png' }] },
+  appleWebApp: { capable: true, title: 'CineVault', statusBarStyle: 'black' },
 };
 
 export const viewport = {
