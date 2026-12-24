@@ -21,8 +21,8 @@ export default async function FreeCopyBanner({ title, originalTitle, year }) {
         <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-emerald-400">
           <ShieldCheck className="h-3.5 w-3.5" /> {film.license.label}
         </span>
-        <span className="block text-base font-semibold sm:text-lg">Watch the full movie free on CineVault</span>
-        <span className="block text-xs text-vault-muted">Streamed legally from the Internet Archive{film.runtime ? ` · ${film.runtime} min` : ''}</span>
+        <span className="block text-base font-semibold sm:text-lg">Watch free on the official source</span>
+        <span className="block text-xs text-vault-muted">Official viewing link: {film.providerName}{film.runtime ? ` · ${film.runtime} min` : ''}</span>
       </span>
     </Link>
   );
