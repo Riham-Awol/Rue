@@ -49,7 +49,7 @@ function FreeFilmCard({ film, className, priority }) {
         </div>
       </div>
       <p className="mt-2 line-clamp-1 text-sm font-medium text-white/90 group-hover/card:text-white">{film.title}</p>
-      <p className="text-xs text-vault-muted">{meta || film.license.short}</p>
+      <p className="text-xs text-vault-muted">{[film.form, meta || film.license.short].filter(Boolean).join(' · ')}</p>
     </Link>
   );
 }

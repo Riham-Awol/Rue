@@ -43,8 +43,8 @@ async function FreeSection() {
   return (
     <FreeFilmRow
       title="Free to Watch"
-      eyebrow="Full movies · 100% legal"
-      subtitle="Public-domain classics you can stream right now"
+      eyebrow="Verified official sources"
+      subtitle="Public-domain and creator-authorized features and shorts; external viewing links"
       films={data.results.slice(0, 18)}
       href="/free"
     />
@@ -66,6 +66,8 @@ export default function HomePage() {
       </Suspense>
       <div className="relative z-10 -mt-16 space-y-2 sm:-mt-24">
         {row({ title: 'Trending Now', load: () => tmdb.getTrending({ mediaType: 'all', window: 'week' }), href: '/trending', ranked: true, eyebrow: 'This week' })}
+        {row({ title: 'Recently Released', load: () => tmdb.getMovieList('now_playing'), subtitle: 'Now playing in cinemas — check availability for your country' })}
+        {row({ title: 'Series Airing Now', load: () => tmdb.getTvList('on_the_air'), href: '/tv', subtitle: 'Currently airing TV shows' })}
         <ErrorBoundary>
           <ContinueExploring />
         </ErrorBoundary>
@@ -77,7 +79,6 @@ export default function HomePage() {
           <RecommendedRow />
         </ErrorBoundary>
         {row({ title: 'Top Rated', load: () => tmdb.getMovieList('top_rated'), href: '/movies?sort=vote_average.desc' })}
-        {row({ title: 'Recently Released', load: () => tmdb.getMovieList('now_playing'), subtitle: 'Now playing in cinemas' })}
         {row({ title: 'Upcoming Movies', load: () => tmdb.getUpcomingMovies(), subtitle: 'Coming in the next six months' })}
         {row({ title: 'Popular TV Shows', load: () => tmdb.getTvList('popular'), href: '/tv' })}
         <Suspense fallback={<RowSkeleton />}>

@@ -25,7 +25,7 @@ export default async function FreeFilmPage({ params }) {
     return (
       <div className="container-vault pt-24">
         <BackButton fallback="/free" />
-        <ErrorState className="mt-6" title="This film couldn't be loaded" message="The Internet Archive didn't respond. Please try again shortly." />
+        <ErrorState className="mt-6" title="This film couldn't be loaded" message="The verified film record could not be loaded. Please try again shortly." />
       </div>
     );
   }
@@ -39,14 +39,13 @@ export default async function FreeFilmPage({ params }) {
           <BackButton fallback="/free" />
           <div className="mx-auto mt-4 w-full max-w-[calc((100svh-11rem)*16/9)]">
             <div className="relative aspect-video overflow-hidden rounded-lg bg-vault-card shadow-2xl ring-1 ring-white/10">
-              <iframe
-                src={film.embedUrl}
-                title={`${film.title} – full movie`}
-                className="absolute inset-0 h-full w-full"
-                allow="autoplay; fullscreen; picture-in-picture"
-                allowFullScreen
-                referrerPolicy="strict-origin-when-cross-origin"
-              />
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 text-center">
+                <p className="text-sm text-vault-muted">Open the verified viewing edition on its official source.</p>
+                <p className="text-xs text-vault-muted">{film.edition}</p>
+          <a href={film.rightsEvidence} target="_blank" rel="noopener noreferrer" className="underline text-emerald-400">Rights evidence</a>
+          <a href={film.sourceUrl} target="_blank" rel="noopener noreferrer" className="btn-primary justify-center">Watch free on {film.providerName} <ExternalLink className="h-4 w-4" /></a>
+                <p className="text-xs text-vault-muted">External playback; availability may depend on your location.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -83,18 +82,18 @@ export default async function FreeFilmPage({ params }) {
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-wider text-vault-muted">Why it&apos;s free</p>
             <p className="mt-0.5 text-white/80">
-              This film is listed by the Internet Archive as <strong>{film.license.label}</strong>, so it can be watched and shared freely.
+              {film.rightsNote}
             </p>
           </div>
           <a href={film.sourceUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary w-full justify-center">
-            View on Internet Archive <ExternalLink className="h-4 w-4" />
+            View original source <ExternalLink className="h-4 w-4" />
           </a>
         </aside>
       </section>
 
       {related?.length > 0 && (
         <div className="mt-8">
-          <FreeFilmRow title="More free films" subtitle={film.genres[0] ? `More ${film.genres[0].toLowerCase()} from the public domain` : undefined} films={related} href="/free" />
+          <FreeFilmRow title="More free films" subtitle={film.genres[0] ? `More ${film.genres[0].toLowerCase()} in the verified catalog` : undefined} films={related} href="/free" />
         </div>
       )}
     </div>

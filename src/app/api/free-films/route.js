@@ -16,7 +16,7 @@ export const GET = route(async (req) => {
   const params = parse(schema, searchParamsToObject(req.nextUrl.searchParams));
   const data = await searchFreeFilms(params);
   return ok(data.results, {
-    meta: { ...paginationMeta(data.page, data.totalPages, data.totalResults), source: 'Internet Archive' },
+    meta: { ...paginationMeta(data.page, data.totalPages, data.totalResults), source: 'Edition-verified official sources' },
     cacheSeconds: TTL.medium,
   });
 });
